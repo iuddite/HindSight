@@ -1,0 +1,22 @@
+name: Build Windows app
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests/test_all.py
+      - run: pip install pyinstaller
+      - run: pyinstaller --onedir --name Hindsight --add-data "hindsight/ui.html;hindsight" run_hindsight.py
+      - run: Copy-Item *.cmd, README.md dist/Hindsight/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hindsight-windows
+          path: dist/Hindsight
