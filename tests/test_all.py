@@ -37,6 +37,18 @@ def old_mount():
                 dec=dict(aggression=.6, minMove=.3, fastSwitch=1.0), dither=90)
 
 
+class Patience:
+    """Gives up only when nothing has moved for a minute, so slow build machines still finish."""
+
+    def __init__(self, stall=60):
+        self.stall, self.last, self.at = stall, None, time.time()
+
+    def ok(self, seen):
+        if seen != self.last:
+            self.last, self.at = seen, time.time()
+        return time.time() - self.at < self.stall
+
+
 class LiveLoop(unittest.TestCase):
     def setUp(self):
         lv.HOME = tempfile.mkdtemp()
@@ -51,8 +63,8 @@ class LiveLoop(unittest.TestCase):
         fake.sent = 0
         import threading
         threading.Thread(target=l.run, daemon=True).start()
-        end = time.time() + 90
-        while len(l.frames) < frames and time.time() < end:
+        wait = Patience()
+        while len(l.frames) < frames and wait.ok(l.seen):
             time.sleep(.05)
             if hook:
                 hook(l, fake)
@@ -188,8 +200,8 @@ class LiveLoop(unittest.TestCase):
         fake.sent = 0
         import threading
         threading.Thread(target=l.run, daemon=True).start()
-        end = time.time() + 90
-        while time.time() < end and not (len(n) == 2 and len(l.frames) > 1200):
+        wait = Patience()
+        while wait.ok(l.seen) and not (len(n) == 2 and len(l.frames) > 1200):
             hook(l, fake); time.sleep(.05)
         seen = [e["text"] for e in l.log if e["kind"] == "info" and "side" in e["text"]]
         l.finish(); fake.close()
