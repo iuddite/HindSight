@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hindsight</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#111214;--card:#191919;--line:#2d2f33;--ink:#efefef;--dim:#a3a5aa;--a:#338ced;--b:#e76624;--c:#00a888;--good:#0aac23;--warn:#d28e05;--r:8px}
+:root.night{--bg:#050000;--card:#0e0202;--line:#3a0d0d;--ink:#ff5a4d;--dim:#b03a32;--a:#ff5a4d;--b:#a8281f;--c:#d8443a;--good:#ff5a4d;--warn:#ff5a4d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0;font-weight:600}h2{font-size:15px;margin:0 0 4px;font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 60px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:6px 12px;min-height:36px}
+button{cursor:pointer}button:hover{border-color:var(--dim)}:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+nav{display:flex;gap:4px}nav button{border-color:transparent;background:none;color:var(--dim)}nav button[aria-selected=true]{color:var(--ink);border-bottom:2px solid var(--a);border-radius:5px 5px 0 0}
+.sp{flex:1}.dim{color:var(--dim)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:16px}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}
+@media(max-width:860px){.s8,.s6,.s4{grid-column:span 12}main{padding:14px 12px 40px}header{padding:10px 12px}}
+.hero{display:flex;flex-wrap:wrap;gap:6px 44px;align-items:flex-end}
+.big{font-size:52px;line-height:1.05;font-weight:600;letter-spacing:-.02em}.mid{font-size:26px;line-height:1.2;font-weight:600}
+.sw{display:flex;gap:12px;align-items:center;cursor:pointer}.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:44px;height:22px;flex:none;border-radius:11px;border:1px solid var(--dim);position:relative}.sw i:after{content:"";position:absolute;width:12px;height:12px;border-radius:6px;background:var(--dim);top:4px;left:4px;transition:left .15s}
+.sw input:checked+i{background:var(--a);border-color:var(--a)}.sw input:checked+i:after{left:26px;background:var(--bg)}.sw input:focus-visible+i{outline:2px solid var(--a);outline-offset:2px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 12px 4px 0;font-weight:400}th{color:var(--dim)}td.c b{font-weight:600}
+.notes{list-style:none;margin:8px 0 0;padding:0}.notes li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:92px 1fr;gap:12px}
+.tag{font-size:13px;color:var(--dim)}.do .tag{color:var(--a)}.warn .tag{color:var(--warn)}.ok .tag{color:var(--good)}
+@media(max-width:560px){.notes li{grid-template-columns:1fr;gap:0}}
+svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}svg text{fill:var(--dim);font-size:12px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--dim)}.key i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#tip{position:fixed;pointer-events:none;background:var(--bg);border:1px solid var(--dim);border-radius:5px;padding:5px 9px;font-size:13px;display:none;z-index:9;white-space:pre}
+.log{max-height:290px;overflow:auto;margin-top:8px}.log div{display:grid;grid-template-columns:48px 1fr;padding:5px 0;border-top:1px solid var(--line)}
+#drop{border:1px dashed var(--dim);text-align:center;padding:36px 18px}#drop.over{border-color:var(--a)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--dim);font-size:13px;min-height:24px}
+form{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}label.f{display:grid;font-size:13px;color:var(--dim)}label.f input{width:120px;color:var(--ink)}
+[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>Hindsight</h1><nav role="tablist"><button role="tab" id="tL" aria-selected="true">Live</button><button role="tab" id="tG" aria-selected="false">Guide log</button></nav>
+<span class="sp"></span><span id="status" class="dim" role="status">Starting</span><button id="night" aria-pressed="false">Night red</button></header>
+<main>
+<section id="live">
+ <div class="hero"><div><div class="dim">Guiding error, last 100 frames</div><div class="big num" id="now">&ndash;</div></div>
+ <div><div class="dim" id="ol">Against your own settings</div><div class="mid num" id="orig">&ndash;</div></div>
+ <div><div class="dim">Seeing limit</div><div class="mid num" id="floor">&ndash;</div></div>
+ </div>
+ <div class="hero" style="margin-top:18px;align-items:center"><label class="sw"><input type="checkbox" id="auto" role="switch"><i></i><span><b id="mt">Auto-tune</b><br><span class="dim small" id="ms"></span></span></label>
+ <label class="sw"><input type="checkbox" id="assist" role="switch"><i></i><span><b>Dither assist</b><br><span class="dim small" id="as"></span></span></label>
+ <button id="restore">Restore my settings</button></div>
+ <div class="grid">
+  <div class="card s8"><h2>Star position</h2><div class="key"><span><i style="background:var(--a)"></i>RA</span><span><i style="background:var(--b)"></i>Dec</span></div><div id="cLive"></div></div>
+  <div class="card s4"><h2>Settings</h2><div id="set"></div></div>
+  <div class="card s8"><h2>Dec after each dither</h2><p class="dim small" style="margin:0" id="dt"></p><div class="key"><span><i style="background:var(--b)"></i>Without assist</span><span><i style="background:var(--a)"></i>With assist</span></div><div id="cDith"></div></div>
+  <div class="card s4"><h2>Subs from N.I.N.A.</h2><div id="subs"></div></div>
+  <div class="card s6"><h2>Tonight, against your own settings</h2><div class="key"><span><i style="background:var(--a)"></i>Actual</span><span><i style="background:var(--b)"></i>Your starting settings, replayed on the same sky</span></div><div id="cTally"></div></div>
+  <div class="card s6"><h2>Journal</h2><div class="log" id="log"></div></div>
+ </div><div id="ra"></div>
+</section>
+<section id="logs" hidden>
+ <div class="card" id="drop"><h2>Drop a PHD2 guide log here</h2><p class="dim">PHD2_GuideLog_*.txt, from Documents\PHD2. It stays on this computer.</p><button id="pick">Choose a file</button><input type="file" id="file" accept=".txt" hidden></div>
+ <p id="lm" role="status"></p><label id="sl" hidden>Session <select id="sess"></select></label><div id="rg"></div>
+</section>
+<section class="card" style="margin-top:16px"><h2>Imaging setup</h2><p class="dim small" style="margin:0 0 10px">Optional. Used to tell you whether guiding is hurting your pictures at all.</p>
+<form id="img"><label class="f">Focal length (mm)<input id="fl" inputmode="decimal"></label><label class="f">Pixel size (&micro;m)<input id="px" inputmode="decimal"></label><button>Save</button><span id="is" class="dim" role="status"></span></form></section>
+</main><div id="tip"></div>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),KEY=location.hash.slice(1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const as=v=>v==null||!isFinite(v)?"\u2013":v.toFixed(2)+"\u2033";
+async function api(p,b){const r=await fetch("/api/"+p,{method:b===undefined?"GET":"POST",headers:{"X-Hindsight":KEY},body:b===undefined?undefined:typeof b==="string"?b:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||"Failed");return j}
+const NM={aggression:"Aggression",hysteresis:"Hysteresis",minMove:"Min-move",aggressiveness:"Aggressiveness",slopeWeight:"Slope weight",fastSwitch:"Fast switch"};
+const AL={GaussianProcess:"PPEC",ResistSwitch:"Resist Switch"};
+const val=(k,v)=>v==null?"\u2013":k=="fastSwitch"?(v?"on":"off"):k=="aggression"||k=="hysteresis"?Math.round(v*100)+"%":k=="aggressiveness"?Math.round(v)+"%":v.toFixed(2);
+function nice(a,b,n){const s=(b-a)/n||1,p=10**Math.floor(Math.log10(s)),u=[1,2,2.5,5,10].find(x=>x*p>=s*.999)*p,o=[];for(let v=Math.ceil(a/u-1e-9)*u;v<=b+u*1e-6;v+=u)o.push(+v.toFixed(6));return o}
+/* One chart helper. series:[{pts:[[x,y]],col,name}], opts: bars, sym, x, y, mark */
+function chart(el,series,o={}){const W=Math.max(300,el.clientWidth||600),H=o.h||210,L=46,R=14,T=10,B=o.x?42:24;
+ const P=series.flatMap(s=>s.pts).filter(p=>p[1]!=null);if(P.length<2){el.innerHTML='<p class="dim">'+(o.empty||"Not enough data yet")+"</p>";return}
+ let x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0])),y1=Math.max(...P.map(p=>p[1])),y0=Math.min(...P.map(p=>p[1]));
+ if(o.sym){y1=Math.max(.5,Math.abs(y0),Math.abs(y1));y0=-y1}else if(!o.free)y0=0;const pd=(y1-y0)*.08||.1;y1+=pd;if(o.free)y0-=pd;
+ if(o.bars){x0-=.5;x1+=.5}if(x0==x1)x1++;
+ const lx=o.log?Math.log:v=>v,X=v=>L+(lx(v)-lx(x0))/(lx(x1)-lx(x0))*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);let g="";
+ for(const v of nice(y0,y1,4))g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-7}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ const xt=o.xt||(o.log?[10,20,50,100,200,500,1000,2000,5000].filter(v=>v>=x0&&v<=x1):o.lab?[]:nice(x0,x1,W<420?4:7));
+ for(const v of xt)g+=`<text x="${X(v)}" y="${H-B+17}" text-anchor="middle">${o.xf?o.xf(v):v}</text>`;
+ if(o.lab){const n=o.lab.length,k=Math.max(1,Math.ceil(n/6));for(let i=0;i<n;i+=k)g+=`<text x="${X(series[0].pts[i][0])}" y="${H-B+17}" text-anchor="middle">${esc(o.lab[i])}</text>`}
+ if(o.x)g+=`<text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle">${esc(o.x)}</text>`;
+ for(const s of series){if(o.bars){const bw=Math.min(64,(W-L-R)/s.pts.length*.55),best=Math.min(...s.pts.map(p=>p[1]));for(const p of s.pts){const t=Y(p[1]),b=Y(0),l=X(p[0])-bw/2;g+=`<path d="M${l} ${b}V${t+4}q0-4 4-4h${bw-8}q4 0 4 4V${b}z" fill="${p[1]==best?"var(--a)":"var(--dim)"}"/><text x="${X(p[0])}" y="${t-5}" text-anchor="middle" style="fill:var(--ink)">${p[1].toFixed(2)}\u2033</text>`}}
+  else{let d="",up=true;for(const p of s.pts){if(p[1]==null){up=true;continue}d+=(up?"M":"L")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1);up=false}g+=`<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${o.thin?1.4:2}"${o.dim?' opacity=".55"':""} stroke-linejoin="round"/>`}}
+ for(const m of o.mark||[]){if(m.x<x0||m.x>x1)continue;const right=X(m.x)>W*.66;g+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="3 4"/><text x="${X(m.x)+(right?-6:6)}" y="${T+11+(m.dy||0)}" text-anchor="${right?"end":"start"}" style="fill:var(--ink)">${esc(m.t)}</text>`}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria||"Chart")}">${g}<line class="cur" y1="${T}" y2="${H-B}" stroke="var(--dim)" visibility="hidden"/></svg>`;
+ const svg=el.firstChild,cur=svg.querySelector(".cur"),tip=$("tip");
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width;let bi=0,bd=1e9;series[0].pts.forEach((p,i)=>{const d=Math.abs(X(p[0])-mx);if(d<bd){bd=d;bi=i}});const x=series[0].pts[bi][0];
+  if(!o.bars){cur.setAttribute("x1",X(x));cur.setAttribute("x2",X(x));cur.setAttribute("visibility","visible")}
+  tip.textContent=(o.lab?o.lab[bi]:o.tx?o.tx(x):x)+"\n"+(o.avg?[[false,"Without assist"],[true,"With assist"]].map(([a,n])=>{const q=series.filter(s=>s.aid==a&&s.pts[bi]);return q.length?n+"  average "+(q.reduce((t,s)=>t+s.pts[bi][1],0)/q.length).toFixed(2)+"\u2033":""}).filter(Boolean):series.filter(s=>s.pts[bi]&&s.pts[bi][1]!=null).map(s=>(s.name?s.name+"  ":"")+s.pts[bi][1].toFixed(2)+"\u2033")).join("\n");
+  tip.style.display="block";tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14)+"px";tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-10)+"px"};
+ svg.onpointerleave=()=>{tip.style.display="none";cur.setAttribute("visibility","hidden")}}
+/* every recovery, flipped so each starts positive: below zero is overshoot */
+function ditherChart(el,D,r){if(!D){el.innerHTML='<p class="dim small">Appears after a few two-axis dithers</p>';return}
+ const S=D.traces.map(t=>{const a=t[t.length-1],v=t.slice(0,-1),g=v[0]<0?-1:1;return{pts:v.map((y,i)=>[i,y*g*r.scale]),col:a?"var(--a)":"var(--b)",aid:a}}).sort((a,b)=>b.pts.length-a.pts.length);
+ chart(el,S,{free:1,thin:1,dim:1,h:230,x:"Frames after the dither (below zero is overshoot)",tx:v=>v+" frames after dither",avg:1,aria:"Dec error after dithers"})}
+/* travel swallowed by each dither, in order */
+function slackChart(el,k,sc){const W=Math.max(300,el.clientWidth||600),H=130,L=46,n=k.dithers.length,m=Math.max(...k.dithers.map(d=>d[1]))*sc*1.08||1,w=(W-L-10)/n;let g="";
+ for(const v of nice(0,m,3))g+=`<line x1="${L}" x2="${W-10}" y1="${H-20-v/m*(H-30)}" y2="${H-20-v/m*(H-30)}" stroke="var(--line)"/><text x="${L-7}" y="${H-16-v/m*(H-30)}" text-anchor="end">${v}</text>`;
+ k.dithers.forEach((d,i)=>{const h=Math.max(1.5,d[1]*sc/m*(H-30));g+=`<rect x="${L+i*w+1}" y="${H-20-h}" width="${Math.max(1.5,w-2)}" height="${h}" rx="1.5" fill="${d[1]>5?(d[2]?"var(--a)":"var(--b)"):"var(--dim)"}"><title>Dither ${i+1}: ${Math.round(d[1]*sc)}\u2033 of slack${d[2]?", could be turned round":""}</title></rect>`});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Slack crossed by each dither">${g}<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">Dithers in order, slack crossed in arcsec</text></svg>`}
+const TAG={do:"To try",warn:"Look into",ok:"Good",info:"Noted"};
+function report(el,r,isLive){
+ if(!r){el.innerHTML="";return}if(r.error){el.innerHTML=`<p class="dim">${esc(r.error)}</p>`;return}
+ const sc=r.scale,AX=["RA","Dec"];let h="";
+ if(!isLive)h+=`<div class="hero" style="margin-top:20px"><div><div class="dim">Total error</div><div class="big num">${as(r.rms[2])}</div></div><div><div class="dim">RA</div><div class="mid num">${as(r.rms[0])}</div></div><div><div class="dim">Dec</div><div class="mid num">${as(r.rms[1])}</div></div><div><div class="dim">Seeing limit</div><div class="mid num">${as(r.floor)}</div></div><div class="dim">${Math.round(r.minutes)} min, ${r.n} settled frames${r.changes?"<br>Settings were changed during this session, so advice is approximate":""}</div></div>`;
+ h+=`<div class="grid"><div class="card s12"><h2>Findings</h2><ul class="notes">${r.notes.map(n=>`<li class="${n[0]}"><span class="tag">${TAG[n[0]]}</span><span><b>${esc(n[1])}</b><br><span class="dim">${esc(n[2])}</span></span></li>`).join("")||'<li><span class="dim">Nothing to report</span></li>'}</ul></div>`;
+ r.axes.forEach((a,i)=>{if(!a.algo)return;h+=`<div class="card s6"><h2>${AX[i]}: how hard to correct</h2><p class="dim small" style="margin:0">${a.curve?`${NM[a.curve.key]} against error, replayed over this same data`:`${AL[a.algo]||esc(a.algo)} cannot be replayed, so there is no curve`}</p><div data-c="${i}"></div>${table(a,sc)}</div>`});
+ if(!isLive&&r.dither)h+=`<div class="card s12"><h2>Dec after each dither</h2><p class="dim small" style="margin:0">${r.dither.plain?`${r.dither.plain.n} dithers: ${Math.round(r.dither.plain.settle)} frames to settle on average, ${as(r.dither.plain.over*sc)} overshoot`:""}</p><div data-c="d"></div>${r.slack?`<div class="key" style="margin-top:14px"><span><i style="background:var(--dim)"></i>Moved at once</span><span><i style="background:var(--a)"></i>Stuck, assist would turn it round</span><span><i style="background:var(--b)"></i>Stuck, has to cross</span></div><div data-c="k"></div>`:""}</div>`;
+ h+=`<div class="card s6"><h2>Guide exposure</h2><p class="dim small" style="margin:0">Total error if you had used longer exposures, imitated from the same frames</p><div data-c="e"></div></div>`;
+ h+=`<div class="card s6"><h2>Repeating RA error</h2><p class="dim small" style="margin:0">Size of the mount's own error at each period, guiding removed</p><div data-c="s"></div></div>`;
+ h+=`<div class="card s12"><h2>What the mount did by itself</h2><div class="key"><span><i style="background:var(--a)"></i>RA</span><span><i style="background:var(--b)"></i>Dec</span><span>Guiding and dithers removed</span></div><div data-c="p"></div></div></div>`;
+ el.innerHTML=h;const q=k=>el.querySelector(`[data-c="${k}"]`);
+ r.axes.forEach((a,i)=>{if(!a.curve||!q(i))return;const k=a.curve.key,pc=k!="slopeWeight",f=k=="aggression"?100:1,c=a.params[k]*f,b=a.best.params[k]*f,near=Math.abs(c-b)<4;
+  chart(q(i),[{pts:a.curve.pts.map(p=>[Math.round(p[0]*f*10)/10,p[1]*sc]),col:"var(--a)"}],{free:1,x:NM[k]+(pc?" (%)":""),tx:v=>NM[k]+" "+Math.round(v)+(pc?"%":""),aria:AX[i]+" error against "+NM[k],mark:near?[{x:c,t:"Yours, about the best"}]:[{x:c,t:"Yours"},{x:b,t:"Best",dy:16}]})});
+ if(q("k"))slackChart(q("k"),r.slack,sc);
+ if(q("d"))ditherChart(q("d"),r.dither,r);
+ const ex=r.exposures;chart(q("e"),[{pts:ex}],{bars:1,xt:ex.map(e=>e[0]),xf:v=>r.exposure?+(v*r.exposure).toFixed(2)+" s":v+"\u00d7",tx:v=>r.exposure?+(v*r.exposure).toFixed(2)+" s":v+"\u00d7",aria:"Error at each guide exposure"});
+ chart(q("s"),[{pts:r.spectrum,col:"var(--c)"}],{log:1,x:"Period (seconds)",tx:v=>Math.round(v)+" s",aria:"Periodic error spectrum",empty:"Needs a longer unbroken run",mark:r.peaks.slice(0,1).map(p=>({x:p.period,t:Math.round(p.period)+" s"}))});
+ chart(q("p"),[{pts:r.path.map(p=>[p[0],p[1]]),col:"var(--a)",name:"RA"},{pts:r.path.map(p=>[p[0],p[2]]),col:"var(--b)",name:"Dec"}],{free:1,x:"Minutes",tx:v=>v.toFixed(1)+" min",aria:"Unguided path"})}
+function table(a,sc){const rows=[];const w=p=>Object.entries(p).filter(e=>e[0]!="fastSwitch").map(([k,v])=>NM[k]+" "+val(k,v)).join(", ");
+ if(a.params&&Object.keys(a.params).length)rows.push(["Yours: "+(AL[a.algo]||a.algo),w(a.params),a.self||a.rms]);else rows.push(["Yours: "+(AL[a.algo]||a.algo),"",a.rms]);
+ if(a.best)rows.push(["Best "+(AL[a.algo]||a.algo),w(a.best.params),a.best.rms]);for(const x of a.alts||[])rows.push(["Best "+(AL[x.algo]||x.algo),w(x.params),x.rms]);
+ return `<details open><summary>Numbers</summary><table class="small num">${rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="dim">${esc(r[1])}</td><td>${as(r[2]*sc)}</td></tr>`).join("")}</table></details>`}
+let last="",busy=false;
+async function poll(){if(busy)return;busy=true;try{const s=await api("state");draw(s)}catch(e){$("status").textContent=e instanceof TypeError?"Hindsight is not running":e.message}busy=false}
+function draw(s){
+ $("status").textContent=s.connected?(s.cloud?"Cloud, holding":s.settling?"Settling":s.state=="LostLock"?"Star lost":s.state)+(s.profile?", "+s.profile:"")+(s.side?", "+(s.side=="after flip"?s.side:s.side+" side"):"")+(s.nina&&s.nina.connected?". N.I.N.A.: "+(s.nina.flipping?"meridian flip":s.nina.focusing?"focusing":s.nina.exposing?"exposing":"linked"):""):s.status;
+ if($("assist").dataset.wait!=="1")$("assist").checked=s.assist.on;$("as").textContent=s.assist.on?(s.assist.block||(s.assist.busy?"Watching Dec settle":`On: ${s.assist.turned} of ${s.assist.stuck} stuck dithers turned round`)):"Off: PHD2 settles Dec by itself";
+ const D=s.result&&s.result.dither;$("dt").textContent=D?[["plain","Without assist"],["aided","With assist"]].filter(k=>D[k[0]]).map(k=>`${k[1]}: ${Math.round(D[k[0]].settle)} frames to settle, ${as(D[k[0]].over*s.result.scale)} overshoot (${D[k[0]].n})`).join(". "):"";
+ $("subs").innerHTML=!s.nina||!s.nina.connected?'<p class="dim small">Not linked. In N.I.N.A., install the Advanced API plugin and leave its port at 1888.</p>':s.subs.length?`<div class="log"><table class="small num"><tr><th>Time</th><th>Filter</th><th>HFR</th><th>Stars</th><th>Guiding</th></tr>${s.subs.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.filter)}</td><td>${x.hfr?x.hfr.toFixed(2):"\u2013"}</td><td>${x.stars||"\u2013"}</td><td>${x.rms?as(x.rms):"\u2013"}</td></tr>`).join("")}</table></div>`:'<p class="dim small">Linked. The first sub will appear here.</p>';
+ if($("auto").dataset.wait!=="1")$("auto").checked=s.mode=="auto";
+ if(!$("fl").dataset.set){$("fl").dataset.set=1;$("fl").value=s.imaging.focal||"";$("px").value=s.imaging.pixel||""}
+ const ok=s.live.filter(p=>p[2]).slice(-100),q=f=>Math.sqrt(ok.reduce((a,p)=>a+f(p),0)/ok.length);
+ $("now").textContent=ok.length>9?as(q(p=>p[0]*p[0]+p[1]*p[1])):"\u2013";
+ const t=s.tally,m=i=>Math.sqrt(t.reduce((a,p)=>a+p[i]*p[i],0)/t.length);
+ $("floor").textContent=as(s.result&&s.result.floor);
+ const g=t.length?1-m(1)/m(2):0;$("orig").textContent=t.length<3?"\u2013":Math.abs(g)<.005?"No change":g>0?Math.round(g*100)+"% tighter":Math.round(-g*100)+"% looser";$("ms").textContent=s.mode=="auto"?"On: changing PHD2 when it is sure":"Off: advice only, PHD2 is never changed";
+ if($("live").hidden)return;
+ chart($("cLive"),[0,1].map(k=>({pts:s.live.map((p,i)=>[i-s.live.length+1,p[2]?p[k]:null]),col:k?"var(--b)":"var(--a)",name:k?"Dec":"RA"})),{sym:1,h:300,thin:1,x:"Frames ago (gaps are dithers settling)",xf:v=>-v,tx:v=>-v+" frames ago",aria:"Star position",empty:s.connected?"Waiting for guiding to start":"Start PHD2, then tick Tools > Enable Server"});
+ ditherChart($("cDith"),D,s.result);
+ chart($("cTally"),[1,2].map(k=>({pts:t.map((p,i)=>[i,p[k]]),col:k==2?"var(--b)":"var(--a)",name:k==2?"Your settings":"Actual"})),{lab:t.map(p=>p[0]),aria:"Actual error against your settings",empty:"First point appears after 200 frames"});
+ $("set").innerHTML=[0,1].map(i=>{const p=s.params[i]||{},o=s.orig[i]||{};return `<div style="margin-bottom:12px"><b>${i?"Dec":"RA"}</b> <span class="dim">${esc(AL[s.algo[i]]||s.algo[i]||"")}</span><table class="num">${Object.keys(p).map(k=>`<tr><td class="dim">${NM[k]}</td><td class="c">${o[k]!=null&&Math.abs(o[k]-p[k])>.0005?`<span class="dim">${val(k,o[k])}</span> \u2192 <b>${val(k,p[k])}</b>`:val(k,p[k])}</td></tr>`).join("")}</table><div class="dim small">${esc(s.why[i]||"")}</div></div>`}).join("");
+ $("log").innerHTML=s.log.map(e=>`<div><span class="dim num">${esc(e.t)}</span><span>${esc(e.text)}</span></div>`).join("");
+ const k=JSON.stringify(s.result);if(k!==last){last=k;report($("ra"),s.result,true)}}
+function tab(g){$("live").hidden=g;$("logs").hidden=!g;$("tL").setAttribute("aria-selected",!g);$("tG").setAttribute("aria-selected",g);if(!g){last="";poll()}}
+$("tL").onclick=()=>tab(false);$("tG").onclick=()=>tab(true);
+$("auto").onchange=async e=>{e.target.dataset.wait="1";try{await api("mode",{mode:e.target.checked?"auto":"advise"})}finally{e.target.dataset.wait="";poll()}};
+$("assist").onchange=async e=>{e.target.dataset.wait="1";try{await api("assist",{on:e.target.checked})}finally{e.target.dataset.wait="";poll()}};
+$("restore").onclick=()=>api("restore",{}).then(poll);
+$("night").onclick=()=>{const n=document.documentElement.classList.toggle("night");$("night").setAttribute("aria-pressed",n);try{localStorage.night=n?1:""}catch(e){}};try{if(localStorage.night)$("night").click()}catch(e){}
+$("img").onsubmit=async e=>{e.preventDefault();const n=i=>parseFloat($(i).value.replace(",","."))||0;try{await api("imaging",{focal:n("fl"),pixel:n("px")});$("is").textContent="Saved";if(!$("sl").hidden)show()}catch(x){$("is").textContent=x.message}};
+async function read(f){if(!f)return;$("lm").textContent="Reading "+f.name;$("rg").innerHTML="";$("sl").hidden=true;try{const s=await api("log",await f.text());if(!s.length){$("lm").textContent="No guiding found in that file. Choose a PHD2_GuideLog file, not a debug log.";return}
+ $("sess").innerHTML=s.map((x,i)=>`<option value="${i}">${esc(x.title)}, ${x.frames} frames${x.profile?", "+esc(x.profile):""}</option>`).join("");$("sess").value=s.reduce((b,x,i)=>x.frames>s[b].frames?i:b,0);$("sl").hidden=false;await show()}catch(e){$("lm").textContent=e.message}}
+async function show(){$("lm").textContent="Replaying";try{report($("rg"),await api("session",{i:$("sess").value}),false);$("lm").textContent=""}catch(e){$("lm").textContent=e.message}}
+$("sess").onchange=show;$("pick").onclick=()=>$("file").click();$("file").onchange=e=>{read(e.target.files[0]);e.target.value=""};
+const D=$("drop");for(const n of ["dragover","dragleave","drop"])D.addEventListener(n,e=>{e.preventDefault();D.classList.toggle("over",n=="dragover");if(n=="drop")read(e.dataTransfer.files[0])});
+addEventListener("resize",()=>{last="";poll()});poll();setInterval(poll,2000);
+</script></body></html>
